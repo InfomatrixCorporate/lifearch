@@ -1,9 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, Eye, EyeOff, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, Mail, Moon, PanelLeft, Sun } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, Mail, Moon, PanelLeft, Sun, Tags, ChevronDown, DraftingCompass, StickyNote } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import './style.css'
-import { account } from './client'
+import { account, client } from './client'
+import { TagsPage } from './TagsPage'
+import { createTagsApi } from './api/tags'
+
+import { createNotesApi } from './api/notes'
+
+const Drafter = lazy(() => import('./Drafter').then(m => ({ default: m.Drafter })))
+const notesApi = client && createNotesApi(client)
+const tagsApi = client && createTagsApi(client)
 
 function Brand() {
   return <div className="flex items-center gap-2.5 text-[27px] font-bold tracking-[-1.3px]">
@@ -67,30 +75,74 @@ function Login() {
   </main>
 }
 
+function Tools({ add }: { add: () => void }) {
+  const [open, setOpen] = useState(false)
+  const menu = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    function dismiss(event: PointerEvent) {
+      if (!menu.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [])
+  return <div ref={menu} className="relative" onBlur={e => {
+    if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+  }} onKeyDown={e => {
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      setOpen(false)
+      menu.current?.querySelector('button')?.focus()
+    }
+  }}>
+    <button className="flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 font-medium hover:bg-accent/10" aria-expanded={open}
+      onClick={() => setOpen(!open)}>Tools <ChevronDown/></button>
+    {open && <div className="absolute right-0 top-full z-30 mt-2 w-44 rounded-xl border border-line bg-surface p-1.5 shadow-lg">
+      <button className="nav-link w-full" onClick={() => { setOpen(false); add() }}><StickyNote/>Note</button>
+    </div>}
+  </div>
+}
+
 function Dashboard({ email }: { email: string }) {
   const [open, setOpen] = useState(() => matchMedia('(min-width: 768px)').matches)
+  const [page, setPage] = useState(location.hash)
+  useEffect(() => {
+    const navigate = () => {
+      if (location.hash !== '#drafter') setNewNote(false)
+      setPage(location.hash)
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
+  const [newNote, setNewNote] = useState(false)
+  const drafter = page === '#drafter'
+  const showingTags = page === '#tags'
   const [failed, setFailed] = useState(false)
   return <div className="flex min-h-dvh" onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}>
     {open && <>
-      <button aria-label="Dismiss menu" className="fixed inset-0 bg-black/30 md:hidden" onClick={() => setOpen(false)}/>
-      <aside id="menu" className="fixed inset-y-0 z-10 flex w-64 flex-col border-r border-line bg-surface p-6 md:static">
+      <button aria-label="Dismiss menu" className="fixed inset-0 z-10 bg-black/30 md:hidden" onClick={() => setOpen(false)}/>
+      <aside id="menu" className="fixed inset-y-0 z-10 flex w-64 flex-col border-r border-line bg-surface p-6 md:sticky md:top-0 md:h-dvh md:shrink-0">
         <Brand/>
-        <nav className="mt-10">
-          <button aria-current="page" className="flex w-full items-center gap-3 rounded-lg bg-accent/10 p-3 font-medium text-accent" onClick={() => {
-            if (!matchMedia('(min-width: 768px)').matches) setOpen(false)
-          }}><LayoutDashboard/>Dashboard</button>
+        <nav className="mt-10 space-y-1" onClick={() => {
+          if (!matchMedia('(min-width: 768px)').matches) setOpen(false)
+        }}>
+          <a className="nav-link" href="#dashboard" aria-current={!showingTags && !drafter ? 'page' : undefined}><LayoutDashboard/>Dashboard</a>
+          <a className="nav-link" href="#drafter" aria-current={drafter ? 'page' : undefined}><DraftingCompass/>Drafter</a>
+          <a className="nav-link" href="#tags" aria-current={showingTags ? 'page' : undefined}><Tags/>Tags</a>
         </nav>
         <p className="mt-auto truncate border-t border-line pt-5 text-sm text-muted" title={email}>{email}</p>
         <button className="mt-4 flex items-center gap-3 hover:text-accent" onClick={() => account?.signOut().catch(() => setFailed(true))}><LogOut/>Sign out</button>
         {failed && <p role="alert">Sign-out failed. Please retry.</p>}
       </aside>
     </>}
-    <main className="flex-1">
-      <header className="flex items-center gap-4 border-b border-line p-5">
+    <main className="min-w-0 flex-1">
+      <header className="flex items-center gap-2 border-b border-line p-3 sm:gap-4 sm:p-5">
         <button aria-label="Toggle sidebar" aria-expanded={open} className="icon rounded-lg" onClick={() => setOpen(!open)}><PanelLeft/></button>
-        <h1 className="mr-auto text-xl font-semibold">Dashboard</h1>
+        <div className="mr-auto text-lg font-semibold">{showingTags ? 'Tags' : drafter ? 'Drafter' : 'Dashboard'}</div>
+        <Tools add={() => { setNewNote(true); location.hash = 'drafter' }}/>
         <Theme/>
       </header>
+      {drafter && notesApi && tagsApi && <Suspense fallback={<LoaderCircle className="mx-auto mt-10 animate-spin"/>}><Drafter api={notesApi} tagsApi={tagsApi} create={newNote} setCreate={setNewNote}/></Suspense>}
+      {showingTags && tagsApi && <TagsPage api={tagsApi}/>}
     </main>
   </div>
 }
