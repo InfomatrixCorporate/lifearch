@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-page: #fafaf6;
+  --color-surface: #fff;
+  --color-ink: #192e27;
+  --color-muted: #69736f;
+  --color-accent: #235746;
+  --color-line: #d8ddd7;
+}
+.dark {
+  color-scheme: dark;
+  --color-page: #101b18;
+  --color-surface: #192823;
+  --color-ink: #f3f5ed;
+  --color-muted: #adbbb5;
+  --color-accent: #9dd6b8;
+  --color-line: #384a43;
+}
+body {
+  font-family: 'DM Sans Variable', sans-serif;
+  @apply bg-page text-ink;
+}
+.bridge-logo {
+  width: 50px;
+  height: 36px;
+  background-color: currentColor;
+  mask: url('/bridge.svg') center / contain no-repeat;
+}
+.blueprint {
+  isolation: isolate;
+  background: #f0f7fc;
+  color: #153f59;
+}
+.blueprint::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/bridge-sketch.jpg") center / contain no-repeat;
+  opacity: .08;
+  mix-blend-mode: multiply;
+}
+.dark .blueprint {
+  background: #142934;
+  color: #dbedf7;
+}
+.dark .blueprint::before {
+  filter: grayscale(1) invert(1);
+  mix-blend-mode: screen;
+}
+form h1 { font-family: Georgia, 'Times New Roman', serif; }
+button { cursor: pointer; transition: background-color .15s, filter .15s; }
+button:disabled { cursor: default; }
+.lucide { width: 20px; height: 20px; stroke-width: 1.75; flex-shrink: 0; }
+.icon { @apply grid size-11 shrink-0 place-items-center hover:bg-accent/10; }
+label { @apply text-[15px] font-semibold; }
+.field {
+  @apply mt-2 flex h-[52px] items-center gap-3 rounded-xl border border-line bg-surface pr-1 pl-4 text-muted shadow-xs focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/10;
+}
+.field input { @apply h-full min-w-0 flex-1 text-base text-ink outline-none placeholder:text-muted/80; }
+@media (width < 48rem) {
+  main.grid { grid-template-rows: clamp(145px, 28dvh, 270px) 1fr; }
+  .blueprint::before { background-size: 100% auto; background-position: center 59%; }
+  main.grid section { align-items: start; }
+}
