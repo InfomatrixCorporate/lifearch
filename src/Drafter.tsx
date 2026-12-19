@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { DndContext } from '@dnd-kit/core'
 import { NoteWrites, type SaveState } from './api/noteWrites'
-import { LoaderCircle, LockKeyhole, Plus } from 'lucide-react'
+import { LoaderCircle, Plus } from 'lucide-react'
 import type { Tag, createTagsApi } from './api/tags'
-import type { Note, Point, createNotesApi } from './api/notes'
+import type { CardKind, Note, Point, createNotesApi } from './api/notes'
 import { NoteEditor } from './NoteEditor'
 import './notes.css'
 
@@ -23,7 +23,7 @@ function nextSlot(board: HTMLElement): Point {
 
 type Props = {
   api: ReturnType<typeof createNotesApi>; tagsApi: ReturnType<typeof createTagsApi>
-  create: boolean; setCreate: (open: boolean) => void
+  create: CardKind | null; setCreate: (kind: CardKind | null) => void
 }
 
 export function Drafter({ api, tagsApi, create, setCreate }: Props) {
@@ -32,7 +32,7 @@ export function Drafter({ api, tagsApi, create, setCreate }: Props) {
   const [loading, setLoading] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [fresh, setFresh] = useState('')
   const [adding, setAdding] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<CardKind | null>(null)
   const [status, setStatus] = useState<Record<string, SaveState>>({})
   const queues = useRef(new Map<string,NoteWrites>())
   const board = useRef<HTMLDivElement>(null)
@@ -92,31 +92,27 @@ export function Drafter({ api, tagsApi, create, setCreate }: Props) {
 
   useEffect(() => {
     if (!create || loading !== 'ready' || adding || !board.current) return
-    setCreate(false)
+    setCreate(null)
     setAdding(true)
-    setFailed(false)
+    setFailed(null)
     const point = nextSlot(board.current)
-    api.create({...point, title:'', description:'', color:'#dfedfc', tag_ids:[], blocks:[]}).then(note => {
+    api.create({...point, title:'', description:create === 'list' ? null : '', color:'#dfedfc', tag_ids:[], blocks:[], kind:create, due_date:null, priority:'medium'}).then(note => {
       setFresh(note.id)
       setNotes(prev => [...prev,note])
       requestAnimationFrame(() => board.current?.scrollTo({left:note.x-20, top:note.y-20, behavior:'smooth'}))
-    }).catch(() => setFailed(true)).finally(() => setAdding(false))
+    }).catch(() => setFailed(create)).finally(() => setAdding(false))
   }, [create, loading, adding, api, setCreate])
 
-  if (loading === 'loading') return <LoaderCircle aria-label="Loading notes" className="mx-auto mt-16 animate-spin"/>
+  if (loading === 'loading') return <LoaderCircle aria-label="Loading canvas" className="mx-auto mt-16 animate-spin"/>
   if (loading === 'failed') return <p role="alert" className="m-8">Couldn’t load Drafter. <button className="underline" onClick={() => setLoading('loading')}>Retry</button></p>
   return <section className="drafter">
-    <div className="flex items-center justify-between gap-2 px-5 py-4">
-      <h1 className="flex items-center gap-2 text-sm text-muted"><LockKeyhole/>Only you can see these notes</h1>
-      <button disabled={adding} className="tag-primary" onClick={() => setCreate(true)}><Plus/>New note</button>
-    </div>
-    {failed && <p className="px-5 pb-3" role="alert">Couldn’t create a note. <button className="underline" onClick={() => setCreate(true)}>Retry</button></p>}
+    {failed && <p className="px-5 pb-3" role="alert">Couldn’t create the {failed}. <button className="underline" onClick={() => setCreate(failed)}>Retry</button></p>}
     <div className="board" ref={board}>
       {!notes.length && <div className="empty-board">
         <div aria-hidden className="note-stack"><span/><span/><span><CheckArt/></span></div>
         <h2 className="text-3xl tracking-tight">A blank slate</h2>
-        <p className="max-w-xs text-muted">Add your first note, then drag it anywhere on the board.</p>
-        <button disabled={adding} className="tag-primary mt-2" onClick={() => setCreate(true)}><Plus/>Add a note</button>
+        <p className="max-w-xs text-muted">Add a note, task, or list from Quick tools, then drag it anywhere on the board.</p>
+        <button disabled={adding} className="tag-primary mt-2" onClick={() => setCreate('note')}><Plus/>Add a note</button>
       </div>}
       <DndContext onDragStart={({active}) => {
         setNotes(prev => [...prev.filter(n => n.id !== active.id), ...prev.filter(n => n.id === active.id)])

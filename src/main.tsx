@@ -1,13 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, Eye, EyeOff, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, Mail, Moon, PanelLeft, Sun, Tags, ChevronDown, DraftingCompass, StickyNote } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, Mail, Moon, PanelLeft, Sun, Tags, ChevronDown, DraftingCompass, StickyNote, ListTodo, List } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import './style.css'
 import { account, client } from './client'
 import { TagsPage } from './TagsPage'
 import { createTagsApi } from './api/tags'
 
-import { createNotesApi } from './api/notes'
+import { createNotesApi, type CardKind } from './api/notes'
 
 const Drafter = lazy(() => import('./Drafter').then(m => ({ default: m.Drafter })))
 const notesApi = client && createNotesApi(client)
@@ -75,7 +75,7 @@ function Login() {
   </main>
 }
 
-function Tools({ add }: { add: () => void }) {
+function Tools({ add }: { add: (kind: CardKind) => void }) {
   const [open, setOpen] = useState(false)
   const menu = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -95,9 +95,11 @@ function Tools({ add }: { add: () => void }) {
     }
   }}>
     <button className="flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 font-medium hover:bg-accent/10" aria-expanded={open}
-      onClick={() => setOpen(!open)}>Tools <ChevronDown/></button>
+      onClick={() => setOpen(!open)}>Quick tools <ChevronDown/></button>
     {open && <div className="absolute right-0 top-full z-30 mt-2 w-44 rounded-xl border border-line bg-surface p-1.5 shadow-lg">
-      <button className="nav-link w-full" onClick={() => { setOpen(false); add() }}><StickyNote/>Note</button>
+      <button className="nav-link w-full" onClick={() => { setOpen(false); add('note') }}><StickyNote/>Note</button>
+      <button className="nav-link w-full" onClick={() => { setOpen(false); add('task') }}><ListTodo/>Task</button>
+      <button className="nav-link w-full" onClick={() => { setOpen(false); add('list') }}><List/>Lists</button>
     </div>}
   </div>
 }
@@ -107,13 +109,13 @@ function Dashboard({ email }: { email: string }) {
   const [page, setPage] = useState(location.hash)
   useEffect(() => {
     const navigate = () => {
-      if (location.hash !== '#drafter') setNewNote(false)
+      if (location.hash !== '#drafter') setNewCard(null)
       setPage(location.hash)
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
-  const [newNote, setNewNote] = useState(false)
+  const [newCard, setNewCard] = useState<CardKind | null>(null)
   const drafter = page === '#drafter'
   const showingTags = page === '#tags'
   const [failed, setFailed] = useState(false)
@@ -138,10 +140,10 @@ function Dashboard({ email }: { email: string }) {
       <header className="flex items-center gap-2 border-b border-line p-3 sm:gap-4 sm:p-5">
         <button aria-label="Toggle sidebar" aria-expanded={open} className="icon rounded-lg" onClick={() => setOpen(!open)}><PanelLeft/></button>
         <div className="mr-auto text-lg font-semibold">{showingTags ? 'Tags' : drafter ? 'Drafter' : 'Dashboard'}</div>
-        <Tools add={() => { setNewNote(true); location.hash = 'drafter' }}/>
+        <Tools add={kind => { setNewCard(kind); location.hash = 'drafter' }}/>
         <Theme/>
       </header>
-      {drafter && notesApi && tagsApi && <Suspense fallback={<LoaderCircle className="mx-auto mt-10 animate-spin"/>}><Drafter api={notesApi} tagsApi={tagsApi} create={newNote} setCreate={setNewNote}/></Suspense>}
+      {drafter && notesApi && tagsApi && <Suspense fallback={<LoaderCircle className="mx-auto mt-10 animate-spin"/>}><Drafter api={notesApi} tagsApi={tagsApi} create={newCard} setCreate={setNewCard}/></Suspense>}
       {showingTags && tagsApi && <TagsPage api={tagsApi}/>}
     </main>
   </div>

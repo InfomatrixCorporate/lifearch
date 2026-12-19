@@ -29,6 +29,35 @@
   pointer-events:none;
 }
 .note-card:focus-within { z-index:2; }
+.task-label { display:flex; align-items:center; gap:6px; margin-bottom:7px; font-size:11px; font-weight:600; }
+.task-label > .lucide { width:14px; height:14px; }
+.task-completion { display:inline-flex; align-items:center; gap:4px; margin-left:auto; cursor:pointer; font-size:10px; font-weight:400; color:#303638a8; }
+.task-completion input { width:12px; height:12px; accent-color:#396953; cursor:pointer; }
+.task-completion input:focus-visible { outline:2px solid #366489; outline-offset:2px; }
+.note-card[data-completed=true] .note-head textarea, .note-card[data-completed=true] .expand-note > span { text-decoration:line-through; opacity:.65; }
+.note-card[data-completed=true] .task-completion { color:#286045; }
+.task-label > span { border-radius:12px; padding:2px 7px; background:#ffffff80; text-transform:capitalize; }
+.task-label > span[data-priority=high] { color:#86420f; background:#fff0cb; }
+.task-label > span[data-priority=urgent] { color:#9b243b; background:#ffe2e5; }
+.task-label time { margin-left:auto; font-weight:400; }
+.task-fields { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:12px; margin-top:12px; }
+.task-fields label { display:flex; flex-direction:column; gap:4px; font-size:11px; font-weight:500; }
+.task-fields input[type=date] { width:100%; min-width:0; border:1px solid #30363826; border-radius:6px; padding:6px; background:#ffffff55; color:#2f3436; font:inherit; font-size:13px; }
+.task-fields input[type=date]:focus-visible { outline:2px solid #366489; outline-offset:1px; }
+.task-priority { min-width:0; border:0; padding:0; margin:0; }
+.task-priority legend { padding:0; margin-bottom:4px; font-size:11px; font-weight:500; }
+.priority-pills { display:flex; align-items:center; gap:7px; min-height:33px; }
+.task-fields .priority-pill { position:relative; display:grid; place-items:center; width:26px; height:26px; flex-shrink:0; cursor:pointer; }
+.priority-pill input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; margin:0; }
+.priority-pill span { display:grid; place-items:center; width:100%; height:100%; border-radius:50%; background:var(--priority-bg); color:var(--priority-ink); font-size:11px; font-weight:600; border:1px solid color-mix(in srgb,var(--priority-ink) 25%,transparent); }
+.priority-pill[data-priority=high] { --priority-bg:#ffe2c4; --priority-ink:#87400d; }
+.priority-pill[data-priority=medium] { --priority-bg:#fff0b9; --priority-ink:#745900; }
+.priority-pill[data-priority=low] { --priority-bg:#d9efdc; --priority-ink:#286045; }
+.priority-pill[data-priority=urgent] { --priority-bg:#ffdce1; --priority-ink:#9b243b; }
+.priority-pill input:checked + span { outline:2px solid var(--priority-ink); outline-offset:2px; }
+.priority-pill input:focus-visible + span { outline:2px solid #366489; outline-offset:3px; }
+.priority-pill:hover span { filter:brightness(.96); }
+.task-label .overdue, .task-fields .overdue { color:#9b243b; }
 .note-card:has(.handle:active) { box-shadow:0 10px 24px #192b2826; }
 .note-card button { display:inline-flex; align-items:center; justify-content:center; }
 .note-card button:focus-visible { outline:2px solid #366489; outline-offset:1px; }
@@ -57,6 +86,10 @@
 .check-heading { border-top:1px solid #30363826; padding:9px 0 5px; font-size:11.5px; }
 .note-row { position:relative; display:flex; align-items:flex-start; gap:7px; padding-block:2px; background:var(--paper); }
 .note-row textarea { flex:1; font-size:13.5px; line-height:20px; }
+.list-separator { border:0; border-top:1px solid #30363840; margin:10px 0; width:100%; }
+.note-row[data-separator=true] .list-separator { flex:1; }
+.note-row[data-separator=true]:not(:focus-within) textarea { position:absolute; inset:0 24px 0 0; opacity:0; cursor:text; }
+.note-row[data-separator=true]:focus-within .list-separator { display:none; }
 .note-row input { margin-top:3px; width:14px; height:14px; accent-color:#396953; flex-shrink:0; cursor:pointer; }
 .note-row button { width:20px; height:20px; opacity:.45; }
 .note-row button .lucide { width:16px; }
