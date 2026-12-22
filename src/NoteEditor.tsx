@@ -3,7 +3,7 @@ import { useLayoutEffect, useEffect, useRef, useState, type CSSProperties } from
 import { DndContext, useDraggable, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Check, ListTodo, ChevronsUp, ChevronsDown, GripVertical, FilePlus2, Palette, Tags, Trash2, X } from 'lucide-react'
+import { Check, ListTodo, StickyNote, List, ListChecks, ChevronsUp, ChevronsDown, GripVertical, FilePlus2, Palette, Tags, Trash2, X } from 'lucide-react'
 import { TagSymbol } from './TagsPage'
 import type { Tag } from './api/tags'
 import type { NoteWrites, SaveState } from './api/noteWrites'
@@ -72,8 +72,9 @@ function emptyBlock(type: Block['type']): Block {
   return { id: crypto.randomUUID(), type, text: '', done: false }
 }
 
-function entryRows(list = false) {
+function entryRows(list = false, checklist = false) {
   if (list) return [emptyBlock('text')]
+  if (checklist) return [emptyBlock('check')]
   return [emptyBlock('check'), emptyBlock('text')]
 }
 
@@ -86,6 +87,10 @@ type Props = {
 export function NoteEditor({ note, tags, fresh, writes, status, resizeStack, remove }: Props) {
   const task = note.kind === 'task'
   const list = note.kind === 'list'
+  const checklist = note.kind === 'checklist'
+  const simple = list || checklist
+  const label = note.kind[0].toUpperCase() + note.kind.slice(1)
+  const TypeIcon = {note:StickyNote, task:ListTodo, list:List, checklist:ListChecks}[note.kind]
   const noun = note.kind
   const [completed, setCompleted] = useState(note.completed)
   const [dueDate, setDueDate] = useState(note.due_date ?? '')
@@ -147,7 +152,7 @@ export function NoteEditor({ note, tags, fresh, writes, status, resizeStack, rem
   const [color, setColor] = useState(note.color)
   const [ids, setIds] = useState(note.tag_ids)
   const [blocks, setBlocks] = useState(note.blocks)
-  const [prompts, setPrompts] = useState(() => entryRows(list))
+  const [prompts, setPrompts] = useState(() => entryRows(list, checklist))
   const rows = [...blocks, ...prompts]
   const [panel, setPanel] = useState<'colors' | 'tags' | 'delete' | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -214,12 +219,14 @@ export function NoteEditor({ note, tags, fresh, writes, status, resizeStack, rem
       }
     }}
     onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setPeek(null); setPanel(null) } }}>
-    {task && <div className="task-label"><ListTodo aria-hidden/>Task<span data-priority={priority}>{priority}</span>
+    <div className="task-label"><TypeIcon aria-hidden/>{label}
+      {task && <><span data-priority={priority}>{priority}</span>
       <label className="task-completion"><input type="checkbox" checked={completed}
         aria-label={completed ? 'Mark task incomplete' : 'Mark task complete'} onChange={e => {
           setCompleted(e.target.checked); writes.edit({completed:e.target.checked})
         }}/>{completed ? 'Completed' : 'Complete'}</label>
-      {folded && dueDate && <time dateTime={dueDate} className={overdue ? 'overdue' : ''}>{dueDate}</time>}</div>}
+      </>}
+      {task && folded && dueDate && <time dateTime={dueDate} className={overdue ? 'overdue' : ''}>{dueDate}</time>}</div>
     {folded ? <div className="folded-head">
       <button className="handle" {...attributes} {...listeners} aria-label={'Move ' + (title || noun)}><GripVertical/></button>
       <button ref={expandButton} className="expand-note" aria-expanded={false} aria-label={'Expand ' + (title || `Untitled ${noun}`)}
@@ -231,7 +238,7 @@ export function NoteEditor({ note, tags, fresh, writes, status, resizeStack, rem
       </button>
       {peek && !isDragging && createPortal(<div className="note-glimpse" style={{...paperStyle(color), ...peek}} aria-hidden>
         {selected.length > 0 && <div className="note-tags">{selected.map(tag => <TagChip key={tag.id} tag={tag}/>)}</div>}
-        {!list && description && <p>{description}</p>}
+        {!simple && description && <p>{description}</p>}
         {blocks.filter(b => b.text.trim()).map(b => list && b.text.trim() === '--' ? <hr key={b.id} className="list-separator"/> : <div key={b.id} className="glimpse-line">
           {b.type === 'check' && <input type="checkbox" checked={b.done} readOnly tabIndex={-1}/>}
           <span className={b.done ? 'line-through opacity-60' : ''}>{b.text}</span>
@@ -241,21 +248,21 @@ export function NoteEditor({ note, tags, fresh, writes, status, resizeStack, rem
     </div> : <>
     <header className="note-head">
       <button className="handle" {...attributes} {...listeners} aria-label={'Move ' + (title || noun)}><GripVertical/></button>
-      <textarea ref={titleRef} rows={1} aria-label={list ? 'List title' : task ? 'Task title' : 'Note title'} placeholder="Title" maxLength={120} value={title}
+      <textarea ref={titleRef} rows={1} aria-label={`${label} title`} placeholder="Title" maxLength={120} value={title}
         onChange={e => { setTitle(e.target.value); writes.edit({title:e.target.value}) }}
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
             e.preventDefault()
-            if (list || description === null) focusBlock(rows[0].id)
+            if (simple || description === null) focusBlock(rows[0].id)
             else { setExpanded(true); body.current?.focus() }
           }
         }}/>
-      {!list && description === null && <button title="Add description" aria-label="Add description" onClick={() => {
+      {!simple && description === null && <button title="Add description" aria-label="Add description" onClick={() => {
         changeDescription('', true)
         requestAnimationFrame(() => body.current?.focus())
       }}><FilePlus2/></button>}
-      <button title={list ? 'List color' : task ? 'Task color' : 'Note color'} aria-label={list ? 'List color' : task ? 'Task color' : 'Note color'} aria-expanded={panel === 'colors'} onClick={() => setPanel(panel === 'colors' ? null : 'colors')}><Palette/></button>
-      <button ref={tagButton} title="Tags" aria-label={list ? 'List tags' : task ? 'Task tags' : 'Note tags'} aria-expanded={panel === 'tags'} onClick={() => setPanel(panel === 'tags' ? null : 'tags')}><Tags/></button>
+      <button title={`${label} color`} aria-label={`${label} color`} aria-expanded={panel === 'colors'} onClick={() => setPanel(panel === 'colors' ? null : 'colors')}><Palette/></button>
+      <button ref={tagButton} title="Tags" aria-label={`${label} tags`} aria-expanded={panel === 'tags'} onClick={() => setPanel(panel === 'tags' ? null : 'tags')}><Tags/></button>
       <button title={`Delete ${noun}`} aria-label={`Delete ${noun}`} aria-expanded={panel === 'delete'} onClick={() => setPanel(panel === 'delete' ? null : 'delete')}><Trash2/></button>
     </header>
     {panel === 'colors' && <div className="papers" role="group" aria-label="Choose color">
@@ -277,16 +284,16 @@ export function NoteEditor({ note, tags, fresh, writes, status, resizeStack, rem
         onClick={() => panel === 'tags' ? toggleTag(tag.id) : setPanel('tags')}><TagChip tag={tag}/></button>)}
       {!tags.length && <span>Create a tag in Tags first.</span>}
     </div>}
-    {task && <div className="task-fields">
-      <label className={overdue ? 'overdue' : ''}>Due by
-        <input aria-label="Due by date" type="date" value={dueDate} onChange={e => {
+    {(task || checklist) && <div className="task-fields">
+      <label className={task && overdue ? 'overdue' : ''}>{checklist ? 'Date (optional)' : 'Due by'}
+        <input aria-label={checklist ? 'Checklist date' : 'Due by date'} type="date" value={dueDate} onChange={e => {
           setDueDate(e.target.value); writes.edit({due_date:e.target.value || null})
         }} onBlur={e => {
           // Date pickers differ in when they dispatch change; commit the final value on blur too.
           setDueDate(e.currentTarget.value); writes.edit({due_date:e.currentTarget.value || null})
         }}/>
       </label>
-      <fieldset className="task-priority">
+      {task && <fieldset className="task-priority">
         <legend>Priority</legend>
         <div className="priority-pills">
           {(['high', 'medium', 'low', 'urgent'] as const).map(value => <label key={value} className="priority-pill" data-priority={value}
@@ -298,9 +305,9 @@ export function NoteEditor({ note, tags, fresh, writes, status, resizeStack, rem
             <span aria-hidden>{value[0].toUpperCase()}</span>
           </label>)}
         </div>
-      </fieldset>
+      </fieldset>}
     </div>}
-    {!list && description !== null && <div className="description-row">
+    {!simple && description !== null && <div className="description-row">
       <textarea ref={body} rows={1} className="note-body" aria-label="Description" aria-expanded={expanded}
         placeholder={expanded ? 'Just start writing…' : 'Click to add description'}
         value={description} onFocus={() => setExpanded(true)} onClick={() => setExpanded(true)}
@@ -360,7 +367,7 @@ export function NoteEditor({ note, tags, fresh, writes, status, resizeStack, rem
             } else if (patch.text) {
               // Keep the typed row's key so focus and the caret stay in place.
               updateRows([...blocks, {...block, ...patch}])
-              setPrompts(entryRows(list))
+              setPrompts(entryRows(list, checklist))
             }
           }}
           remove={() => updateRows(blocks.filter(b => b !== block))}/>)}

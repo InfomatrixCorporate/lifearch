@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowRight, Eye, EyeOff, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, Mail, Moon, PanelLeft, Sun, Tags, ChevronDown, DraftingCompass, StickyNote, ListTodo, List } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, Mail, Moon, PanelLeft, Sun, Tags, ChevronDown, DraftingCompass, StickyNote, ListTodo, List, ListChecks } from 'lucide-react'
 import '@fontsource-variable/dm-sans'
 import './style.css'
 import { account, client } from './client'
@@ -100,6 +100,7 @@ function Tools({ add }: { add: (kind: CardKind) => void }) {
       <button className="nav-link w-full" onClick={() => { setOpen(false); add('note') }}><StickyNote/>Note</button>
       <button className="nav-link w-full" onClick={() => { setOpen(false); add('task') }}><ListTodo/>Task</button>
       <button className="nav-link w-full" onClick={() => { setOpen(false); add('list') }}><List/>Lists</button>
+      <button className="nav-link w-full" onClick={() => { setOpen(false); add('checklist') }}><ListChecks/>Checklists</button>
     </div>}
   </div>
 }

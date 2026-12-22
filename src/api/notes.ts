@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export type Block = { id: string; type: 'check' | 'text'; text: string; done: boolean }
-export type CardKind = 'note' | 'task' | 'list'
+export type CardKind = 'note' | 'task' | 'list' | 'checklist'
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
 export type Content = { title: string; description: string | null; color: string; blocks: Block[]; tag_ids: string[];
   kind: CardKind; due_date: string | null; priority: Priority }

@@ -96,7 +96,7 @@ export function Drafter({ api, tagsApi, create, setCreate }: Props) {
     setAdding(true)
     setFailed(null)
     const point = nextSlot(board.current)
-    api.create({...point, title:'', description:create === 'list' ? null : '', color:'#dfedfc', tag_ids:[], blocks:[], kind:create, due_date:null, priority:'medium'}).then(note => {
+    api.create({...point, title:'', description:create === 'list' || create === 'checklist' ? null : '', color:'#dfedfc', tag_ids:[], blocks:[], kind:create, due_date:null, priority:'medium'}).then(note => {
       setFresh(note.id)
       setNotes(prev => [...prev,note])
       requestAnimationFrame(() => board.current?.scrollTo({left:note.x-20, top:note.y-20, behavior:'smooth'}))
@@ -111,7 +111,7 @@ export function Drafter({ api, tagsApi, create, setCreate }: Props) {
       {!notes.length && <div className="empty-board">
         <div aria-hidden className="note-stack"><span/><span/><span><CheckArt/></span></div>
         <h2 className="text-3xl tracking-tight">A blank slate</h2>
-        <p className="max-w-xs text-muted">Add a note, task, or list from Quick tools, then drag it anywhere on the board.</p>
+        <p className="max-w-xs text-muted">Add a note, task, list, or checklist from Quick tools, then drag it anywhere on the board.</p>
         <button disabled={adding} className="tag-primary mt-2" onClick={() => setCreate('note')}><Plus/>Add a note</button>
       </div>}
       <DndContext onDragStart={({active}) => {
